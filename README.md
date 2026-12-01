@@ -16,4 +16,4 @@ Replace the manual workflow of reading an order, converting units, checking stoc
 
 ## Status
 
-Work in progress. Stage 0: repository setup.
+Work in progress. Stage 0: repository setup
