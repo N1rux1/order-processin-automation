@@ -1,0 +1,15 @@
+<!doctype html>
+<html>
+<body>
+  <h1>Nuevo préstamo</h1>
+  <form method="post">
+    <label>Email del cliente: <input type="text" name="email"></label>
+    <label>SKU del producto: <input type="text" name="SKU"></label>
+    <label>Cantidad: <input type="text" name="cantidad"></label>
+    <button type="submit">Enviar</button>
+  </form>
+  {% if result %}
+    <p>Recibí: {{ result }}</p>
+  {% endif %}
+</body>
+</html>
