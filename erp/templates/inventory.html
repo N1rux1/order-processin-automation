@@ -1,0 +1,17 @@
+<!doctype html>
+<html>
+<head><title>Libros</title></head>
+<body>
+  <h1>Productos disponibles</h1>
+  <table border="1">
+    <tr><th>SKU</th><th>product_name</th><th>stock</th></tr>
+    {% for SKU, product_name, stock in products %}
+    <tr>
+      <td>{{ SKU }}</td>
+      <td>{{ product_name }}</td>
+      <td>{{ stock }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</body>
+</html>
