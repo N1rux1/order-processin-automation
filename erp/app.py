@@ -16,13 +16,46 @@ def read_products():
 
 @app.route("/orders/new", methods=["GET","POST"])
 def new_order():
+    errors = []
     result = None
     if request.method == "POST":
         email = request.form["email"]
         SKU = request.form["SKU"]
-        cantidad = request.form["cantidad"]
-        result = f"El cliente con el email {email} pidio {cantidad} de {SKU}"
-    return render_template("new_order.html", result=result)
+        quantity = request.form["quantity"]
+
+        try:
+            quantity = int(quantity)
+        except ValueError: 
+            quantity = None
+
+        connection = sqlite3.connect(db_path)
+
+        client = connection.execute(
+            "SELECT * FROM clients WHERE email = ?",
+            (email,)
+        ).fetchone()
+
+        product = connection.execute(
+            "SELECT * FROM products WHERE SKU = ?",
+            (SKU,)
+        ).fetchone()
+
+        connection.close()
+
+        if client is None:
+            errors.append("El cliente no existe")
+        if product is None:
+            errors.append("El producto no existe")
+        if quantity is None or quantity <= 0:
+            errors.append("La cantidad debe ser un numero positivo") 
+        if product is not None and quantity is not None and quantity > 0 :
+            if quantity > product[5]:
+                errors.append(f"Actualmente no contamos con tanto stock del producto, tenemos solamente {product[5]}")
+
+        if not errors:
+            result = f"{client}{quantity}{product}"
+
+    return render_template("new_order.html", result=result, errors=errors)
 
 
 

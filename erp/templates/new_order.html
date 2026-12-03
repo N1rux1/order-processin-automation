@@ -1,11 +1,14 @@
 <!doctype html>
 <html>
 <body>
-  <h1>Nuevo préstamo</h1>
+  <h1>Ordenes</h1>
+  {% for error in errors %}
+  <p style="color:red">{{ error }}</p>
+  {% endfor %}
   <form method="post">
     <label>Email del cliente: <input type="text" name="email"></label>
     <label>SKU del producto: <input type="text" name="SKU"></label>
-    <label>Cantidad: <input type="text" name="cantidad"></label>
+    <label>Cantidad: <input type="text" name="quantity"></label>
     <button type="submit">Enviar</button>
   </form>
   {% if result %}
