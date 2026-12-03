@@ -51,6 +51,11 @@ def new_order():
         if product is not None and quantity is not None and quantity > 0 :
             if quantity > product[5]:
                 errors.append(f"Actualmente no contamos con tanto stock del producto, tenemos solamente {product[5]}")
+        if client is not None and quantity is not None and product is not None:
+            total = quantity * product[7] # total amount of the order
+            new_debt = total + client[3] #debt the client would have if the order is accepted
+            if new_debt > client[2]: #if the current debt is superior than the credit limit the order is rejected.
+                errors.append("El pedido excede el credito del cliente")
 
         if not errors:
             result = f"{client}{quantity}{product}"
