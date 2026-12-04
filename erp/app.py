@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request
 import sqlite3
 from pathlib import Path
+from datetime import datetime
 
 app = Flask(__name__)
 
@@ -18,6 +19,7 @@ def read_products():
 def new_order():
     errors = []
     result = None
+    current_date = datetime.now().isoformat()
     if request.method == "POST":
         email = request.form["email"]
         SKU = request.form["SKU"]
@@ -58,7 +60,22 @@ def new_order():
                 errors.append("El pedido excede el credito del cliente")
 
         if not errors:
-            result = f"{client}{quantity}{product}"
+            connection = sqlite3.connect(db_path)
+            order = connection.execute(
+                "INSERT INTO orders (client_id, order_date) VALUES (?, ?)",
+                (client[0], current_date)
+            )
+            order_id = order.lastrowid
+
+            order_item = connection.execute(
+                "INSERT INTO order_items (product_id, order_id, amount, unit_price) VALUES (?, ?, ?, ?)",
+                (product[0], order_id, quantity, product[7])
+            )
+            
+            connection.commit()
+            connection.close()
+            result = f"{client}{quantity}{product} id del pedido: {order_id}"
+
 
     return render_template("new_order.html", result=result, errors=errors)
 
