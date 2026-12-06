@@ -55,26 +55,37 @@ def new_order():
                 errors.append(f"Actualmente no contamos con tanto stock del producto, tenemos solamente {product[5]}")
         if client is not None and quantity is not None and product is not None:
             total = quantity * product[7] # total amount of the order
-            new_debt = total + client[3] #debt the client would have if the order is accepted
+            new_debt = total + client[3] #The debt the client would have if the order is accepted
             if new_debt > client[2]: #if the current debt is superior than the credit limit the order is rejected.
                 errors.append("El pedido excede el credito del cliente")
 
         if not errors:
+            #In this block we update and insert all the data from the form.
             connection = sqlite3.connect(db_path)
             order = connection.execute(
                 "INSERT INTO orders (client_id, order_date) VALUES (?, ?)",
                 (client[0], current_date)
             )
-            order_id = order.lastrowid
+            order_id = order.lastrowid #lastrowid storages the last it registered
 
-            order_item = connection.execute(
+            connection.execute(
                 "INSERT INTO order_items (product_id, order_id, amount, unit_price) VALUES (?, ?, ?, ?)",
                 (product[0], order_id, quantity, product[7])
+            )
+
+            connection.execute(
+                "UPDATE products SET stock = stock - ? WHERE id = ?",
+                (quantity, product[0])
+            )
+
+            connection.execute(
+                "UPDATE clients SET debt = debt + ? WHERE id = ?",
+                (total, client[0])
             )
             
             connection.commit()
             connection.close()
-            result = f"{client}{quantity}{product} id del pedido: {order_id}"
+            result = f"Orden #{order_id} creada"
 
 
     return render_template("new_order.html", result=result, errors=errors)
