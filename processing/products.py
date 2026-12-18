@@ -1,5 +1,9 @@
 import sqlite3
 from difflib import SequenceMatcher
+
+HIGH_LIMIT = 0.9
+LOW_LIMIT = 0.6
+
 def find_product(description, db_path):
     clean_description = description.strip().lower()
     connection = sqlite3.connect(db_path)
@@ -40,6 +44,13 @@ def find_best_alias(description, db_path):
             best_score = score
             best_row = row
     return best_row, best_score
+
+def classify_match(score):
+    if score > HIGH_LIMIT:
+        return "confident"
+    if score >= LOW_LIMIT:
+        return "needs_review"
+    return "not_found"
 
 
     
