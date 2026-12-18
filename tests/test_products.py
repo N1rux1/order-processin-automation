@@ -86,3 +86,13 @@ def temporal_path(tmp_path):
 def test_exact_match(temporal_path):
     result = match_product("heno", temporal_path)
     assert result["status"] == "confident"
+
+def test_needsreview_match(temporal_path):
+    result = match_product("Alimento paa galina", temporal_path)
+    assert result["status"] == "needs_review"
+
+def test_notfound_match(temporal_path):
+    result = match_product("Tornillos", temporal_path)
+    assert result["status"] == "not_found"
+    assert result["sku"] is None
+    assert result["original_text"] == "Tornillos"
