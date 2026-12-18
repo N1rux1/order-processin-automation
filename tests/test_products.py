@@ -1,4 +1,4 @@
-from processing.products import classify_match, match_product
+from processing.products import classify_match, match_product, match_items
 import pytest
 import sqlite3
 from pathlib import Path
@@ -96,3 +96,19 @@ def test_notfound_match(temporal_path):
     assert result["status"] == "not_found"
     assert result["sku"] is None
     assert result["original_text"] == "Tornillos"
+
+def test_empty_text(temporal_path):
+    result = match_product("", temporal_path)
+    assert result["status"] == "not_found"
+
+def test_match_items_keeps_order(temporal_path):
+    results = match_items(["heno", "Alimento paa galina", "Tornillos"], temporal_path)
+    assert len(results) == 3
+    assert results[0]["status"] == "confident"
+    assert results[1]["status"] == "needs_review"
+    assert results[2]["status"] == "not_found"
+
+def test_empty_list(temporal_path):
+    results = match_items([], temporal_path)
+    assert results == []
+
