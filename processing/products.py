@@ -46,7 +46,7 @@ def find_best_alias(description, db_path):
     return best_row, best_score
 
 def classify_match(score):
-    if score > HIGH_LIMIT:
+    if score >= HIGH_LIMIT:
         return "confident"
     if score >= LOW_LIMIT:
         return "needs_review"
