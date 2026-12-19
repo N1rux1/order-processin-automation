@@ -2,6 +2,7 @@ from flask import Flask, render_template, request
 import sqlite3
 from pathlib import Path
 from datetime import datetime
+import os
 
 app = Flask(__name__)
 
@@ -91,7 +92,7 @@ def new_order():
     return render_template("new_order.html", result=result, errors=errors)
 
 
-
 #Executes the server only if it is being executed from this specific file.
 if __name__ == "__main__":
-    app.run(debug=True)
+    debug_mode = os.environ.get("ERP_DEBUG", "0") == "1"
+    app.run(debug=debug_mode)
