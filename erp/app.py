@@ -9,9 +9,14 @@ app = Flask(__name__)
 root = Path(__file__).parent.parent
 db_path = root / "database" / "orders.db"
 
+def connect():
+    connection = sqlite3.connect(db_path)
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
 @app.route("/inventory")
 def read_products():
-    connection = sqlite3.connect(db_path)
+    connection = connect()
     products = connection.execute("SELECT SKU, product_name, stock FROM products").fetchall()
     connection.close()
     return render_template("inventory.html", products=products)
@@ -31,7 +36,7 @@ def new_order():
         except ValueError: 
             quantity = None
 
-        connection = sqlite3.connect(db_path)
+        connection = connect()
 
         client = connection.execute(
             "SELECT * FROM clients WHERE email = ?",
@@ -62,7 +67,7 @@ def new_order():
 
         if not errors:
             #In this block we update and insert all the data from the form.
-            connection = sqlite3.connect(db_path)
+            connection = connect()
             order = connection.execute(
                 "INSERT INTO orders (client_id, order_date) VALUES (?, ?)",
                 (client[0], current_date)
