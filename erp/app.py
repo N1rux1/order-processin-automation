@@ -17,9 +17,11 @@ def connect():
 @app.route("/inventory")
 def read_products():
     connection = connect()
-    products = connection.execute("SELECT SKU, product_name, stock FROM products").fetchall()
-    connection.close()
-    return render_template("inventory.html", products=products)
+    try:
+        products = connection.execute("SELECT SKU, product_name, stock FROM products").fetchall()
+        return render_template("inventory.html", products=products)
+    finally:
+        connection.close()
 
 @app.route("/orders/new", methods=["GET","POST"])
 def new_order():
@@ -37,18 +39,19 @@ def new_order():
             quantity = None
 
         connection = connect()
+        
+        try:
+            client = connection.execute(
+                "SELECT * FROM clients WHERE email = ?",
+                (email,)
+            ).fetchone()
 
-        client = connection.execute(
-            "SELECT * FROM clients WHERE email = ?",
-            (email,)
-        ).fetchone()
-
-        product = connection.execute(
-            "SELECT * FROM products WHERE SKU = ?",
-            (SKU,)
-        ).fetchone()
-
-        connection.close()
+            product = connection.execute(
+                "SELECT * FROM products WHERE SKU = ?",
+                (SKU,)
+            ).fetchone()
+        finally:
+            connection.close() 
 
         if client is None:
             errors.append("El cliente no existe")
@@ -68,31 +71,32 @@ def new_order():
         if not errors:
             #In this block we update and insert all the data from the form.
             connection = connect()
-            order = connection.execute(
-                "INSERT INTO orders (client_id, order_date) VALUES (?, ?)",
-                (client[0], current_date)
-            )
-            order_id = order.lastrowid #lastrowid storages the last it registered
+            try:
+                order = connection.execute(
+                    "INSERT INTO orders (client_id, order_date) VALUES (?, ?)",
+                    (client[0], current_date)
+                )
+                order_id = order.lastrowid #lastrowid storages the last it registered
 
-            connection.execute(
-                "INSERT INTO order_items (product_id, order_id, amount, unit_price) VALUES (?, ?, ?, ?)",
-                (product[0], order_id, quantity, product[7])
-            )
+                connection.execute(
+                    "INSERT INTO order_items (product_id, order_id, amount, unit_price) VALUES (?, ?, ?, ?)",
+                    (product[0], order_id, quantity, product[7])
+                )
 
-            connection.execute(
-                "UPDATE products SET stock = stock - ? WHERE id = ?",
-                (quantity, product[0])
-            )
+                connection.execute(
+                    "UPDATE products SET stock = stock - ? WHERE id = ?",
+                    (quantity, product[0])
+                )
 
-            connection.execute(
-                "UPDATE clients SET debt = debt + ? WHERE id = ?",
-                (total, client[0])
-            )
-            
-            connection.commit()
-            connection.close()
-            result = f"Orden #{order_id} creada"
-
+                connection.execute(
+                    "UPDATE clients SET debt = debt + ? WHERE id = ?",
+                    (total, client[0])
+                )
+                
+                connection.commit()
+                result = f"Orden #{order_id} creada"
+            finally:
+                connection.close()
 
     return render_template("new_order.html", result=result, errors=errors)
 
