@@ -1,5 +1,6 @@
 import sqlite3
 from pathlib import Path
+import sys
 
 products = [
     ("SKU-00418", "saco", "Alimento para gallina", "El Granero", 158, 40, 28.50),
@@ -37,6 +38,10 @@ schema_path = folder / "schema.sql"
 db_instructions = schema_path.read_text(encoding="utf-8") #Reads the text form schema.sql
 
 if db_path.exists(): #If an orders.db already exists it destroys it
+    db_reset_confirmation = input("This will delete the entire database. Do you want to proceed?(Yes/No)")
+    db_reset_confirmation = db_reset_confirmation.lower()
+    if db_reset_confirmation != "yes":
+        sys.exit("Canceled: database is safe")
     db_path.unlink()
 
 connection = sqlite3.connect(db_path) #Creates the connection.
