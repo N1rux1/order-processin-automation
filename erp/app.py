@@ -72,29 +72,36 @@ def new_order():
             #In this block we update and insert all the data from the form.
             connection = connect()
             try:
-                order = connection.execute(
-                    "INSERT INTO orders (client_id, order_date) VALUES (?, ?)",
-                    (client[0], current_date)
-                )
-                order_id = order.lastrowid #lastrowid storages the last it registered
-
-                connection.execute(
-                    "INSERT INTO order_items (product_id, order_id, amount, unit_price) VALUES (?, ?, ?, ?)",
-                    (product[0], order_id, quantity, product[7])
+                stock_discount = connection.execute(
+                    "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?",
+                    (quantity, product[0], quantity)
                 )
 
-                connection.execute(
-                    "UPDATE products SET stock = stock - ? WHERE id = ?",
-                    (quantity, product[0])
+                update_debt = connection.execute(
+                    "UPDATE clients SET debt = debt + ? WHERE id = ? AND debt + ? <= credit_limit",
+                    (total, client[0], total)
                 )
 
-                connection.execute(
-                    "UPDATE clients SET debt = debt + ? WHERE id = ?",
-                    (total, client[0])
-                )
+                if stock_discount.rowcount == 0:
+                    connection.rollback()
+                    errors.append(f"Actualmente no contamos con tanto stock del producto, tenemos solamente {product[5]}")
+                elif update_debt.rowcount == 0:
+                    connection.rollback()
+                    errors.append("El pedido excede el credito del cliente")
+                else:
+                    order = connection.execute(
+                        "INSERT INTO orders (client_id, order_date) VALUES (?, ?)",
+                        (client[0], current_date)
+                    )
+                    order_id = order.lastrowid #lastrowid storages the last it registered
+
+                    connection.execute(
+                        "INSERT INTO order_items (product_id, order_id, amount, unit_price) VALUES (?, ?, ?, ?)",
+                        (product[0], order_id, quantity, product[7])
+                    )
                 
-                connection.commit()
-                result = f"Orden #{order_id} creada"
+                    connection.commit()
+                    result = f"Orden #{order_id} creada"
             finally:
                 connection.close()
 
