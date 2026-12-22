@@ -3,6 +3,7 @@ from difflib import SequenceMatcher
 
 HIGH_LIMIT = 0.9
 LOW_LIMIT = 0.6
+MAX_ALIAS_LENGTH = 100
 
 def find_product(text, db_path):
     clean_text = text.strip().lower()
@@ -35,15 +36,15 @@ def find_best_alias(text, db_path):
     clear_text = text.strip().lower()
     aliases = get_all_aliases(db_path)
     best_score = 0
-    best_row = None
+    best_id = None
 
-    for row in aliases:
-        alias = row[0]
+    for id in aliases:
+        alias = id[0]
         score = SequenceMatcher(None, clear_text, alias).ratio()
         if score > best_score:
             best_score = score
-            best_row = row
-    return best_row, best_score
+            best_id = id
+    return best_id, best_score
 
 def classify_match(score):
     if score >= HIGH_LIMIT:
@@ -53,7 +54,7 @@ def classify_match(score):
     return "not_found"
 
 def match_product(text, db_path):
-    row, score = find_best_alias(text, db_path) #It returns the best row from the database and the best alias' match
+    id, score = find_best_alias(text, db_path) #It returns the best id from the database and the best alias' match
     match_status = classify_match(score) #returns the level of confidence depending on the score
     if match_status == "not_found":
         result = {
@@ -66,8 +67,8 @@ def match_product(text, db_path):
     else:
         result = {
             "original_text": text,
-            "sku": row[1],
-            "product_name": row[2],
+            "sku": id[1],
+            "product_name": id[2],
             "score": score,
             "status": match_status
         }
@@ -80,9 +81,45 @@ def match_items(texts, db_path):
         results.append(result)
     return results
 
+def get_all_products(db_path):
+    connection = sqlite3.connect(db_path)
+    products = connection.execute(
+        """
+        SELECT SKU, product_name FROM products ORDER BY product_name COLLATE NOCASE
+        """
+    ).fetchall()
+    connection.close()
+    return products
 
+def add_alias(sku, alias, db_path):
 
+    alias = alias.strip().lower()
 
-
-
+    if alias == "":
+        return False
+    elif len(alias) > MAX_ALIAS_LENGTH:
+        return False
     
+    connection = sqlite3.connect(db_path)
+
+    try:
+        id = connection.execute(
+            "SELECT id FROM products WHERE SKU = ?",
+            (sku,)
+        ).fetchone()
+        if id is None:
+            return False
+
+        product_id = id[0]
+
+        connection.execute(
+            "INSERT INTO product_aliases (product_id, alias) VALUES (?, ?)",
+            (product_id, alias)
+        )
+
+        connection.commit()
+    except sqlite3.IntegrityError:
+        return False
+    finally:
+        connection.close()
+    return True

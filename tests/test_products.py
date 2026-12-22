@@ -1,4 +1,4 @@
-from processing.products import classify_match, match_product, match_items
+from processing.products import classify_match, match_product, match_items, get_all_products, add_alias
 import pytest
 import sqlite3
 from pathlib import Path
@@ -111,4 +111,57 @@ def test_match_items_keeps_order(temporal_path):
 def test_empty_list(temporal_path):
     results = match_items([], temporal_path)
     assert results == []
+
+def test_count_products(temporal_path):
+    products = get_all_products(temporal_path)
+    assert len(products) == 5
+
+def test_products_keeps_order(temporal_path):
+    products = get_all_products(temporal_path)
+    assert products[0][0] == "SKU-00419"
+
+def test_empty_alias(temporal_path):
+    add_alias_result = add_alias("SKU-00419", "", temporal_path)
+    assert not add_alias_result
+
+def test_add_alias(temporal_path):
+    add_alias_result = add_alias("SKU-00419", "concentrado para cabras", temporal_path)
+    assert add_alias_result == True
+
+def test_alias_saved(temporal_path):
+    add_alias("SKU-00419", "concentrado para cabras", temporal_path)
+    connection = sqlite3.connect(temporal_path)
+    alias = connection.execute(
+        "SELECT alias FROM product_aliases WHERE alias = ?",
+        ("concentrado para cabras",)
+    ).fetchone()
+    connection.close()
+
+    assert alias is not None
+
+def test_blankspace_alias(temporal_path):
+    add_alias_result = add_alias("SKU-00419", " ", temporal_path)
+    assert not add_alias_result
+
+def test_characters_limit(temporal_path):
+    add_alias_result = add_alias("SKU-00419", "a" * 101, temporal_path)
+    assert not add_alias_result
+
+def test_characters_ok(temporal_path):
+    add_alias_result = add_alias("SKU-00419", "a" * 100, temporal_path)
+    assert add_alias_result
+
+def test_sku_not_exists(temporal_path):
+    add_alias_result = add_alias("SKU-43652", "concentrado para cabras", temporal_path)
+    assert not add_alias_result
+
+def test_repeated_alias(temporal_path):
+    insert = add_alias("SKU-00419", "alimento gallinas", temporal_path)
+    repeated_insert = add_alias("SKU-00419", "alimento gallinas", temporal_path)
+    assert not repeated_insert
+    
+    
+
+
+
 
