@@ -1,4 +1,4 @@
-from processing.products import classify_match, match_product, match_items, get_all_products, add_alias
+from processing.products import classify_match, match_product, match_items, get_all_products, add_alias, check_stock
 import pytest
 import sqlite3
 from pathlib import Path
@@ -160,8 +160,20 @@ def test_repeated_alias(temporal_path):
     repeated_insert = add_alias("SKU-00419", "alimento gallinas", temporal_path)
     assert not repeated_insert
     
-    
+def test_sku_not_exists(temporal_path):
+    stock = check_stock("83274829", 15, temporal_path)
+    assert stock["status"] == False
 
+def test_quantity_overwhelmed(temporal_path):
+    stock = check_stock("SKU-00418", 160, temporal_path)
+    assert stock["status"] == False
 
+def test_quantity_enough(temporal_path):
+    stock = check_stock("SKU-00418", 5, temporal_path)
+    assert stock["status"] == True
 
+def test_out_of_stock(temporal_path):
+    stock = check_stock("SKU-00421", 13, temporal_path)
+    assert stock["status"] == False
+    assert stock["message"] == "El producto esta agotado"
 

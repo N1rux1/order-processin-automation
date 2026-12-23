@@ -123,3 +123,53 @@ def add_alias(sku, alias, db_path):
     finally:
         connection.close()
     return True
+
+def check_stock(sku, quantity, db_path):
+
+    connection = sqlite3.connect(db_path)
+    try:
+        product = connection.execute(
+            "SELECT product_name, stock FROM products WHERE SKU == ?",
+            (sku,)
+        ).fetchone()
+        if product is None:
+            result = {
+                "product": None,
+                "sku": sku,
+                "quantity": quantity,
+                "stock": None,
+                "status": False,
+                "message": "Producto no encontrado"
+                } 
+        elif product[1] != 0:
+            if quantity <= product[1]:
+                result = {
+                    "product": product[0],
+                    "sku": sku,
+                    "quantity": quantity,
+                    "stock": product[1],
+                    "status": True,
+                    "message": "Stock suficiente"
+                } 
+            else:
+                result = {
+                    "product": product[0],
+                    "sku": sku,
+                    "quantity": quantity,
+                    "stock": product[1],
+                    "status": False,
+                    "message": f"Stock insuficiente, solo hay {product[1]} unidades en inventario."
+                } 
+        else:
+            result = {
+                "product": product[0],
+                "sku": sku,
+                "quantity": quantity,
+                "stock": product[1],
+                "status": False,
+                "message": "El producto esta agotado"
+                } 
+    finally:
+        connection.close()
+    return result
+        
