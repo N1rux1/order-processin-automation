@@ -176,4 +176,3 @@ def test_out_of_stock(temporal_path):
     stock = check_stock("SKU-00421", 13, temporal_path)
     assert stock["status"] == False
     assert stock["message"] == "El producto esta agotado"
-

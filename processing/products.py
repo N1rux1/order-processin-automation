@@ -172,4 +172,7 @@ def check_stock(sku, quantity, db_path):
     finally:
         connection.close()
     return result
+
+
+    
         
