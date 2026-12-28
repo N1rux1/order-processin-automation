@@ -19,6 +19,9 @@ Replace the manual workflow of reading an order, converting units, checking stoc
 ```
 database/   SQLite schema and seed script
 erp/        Flask Mock ERP (inventory page and order form)
+processing/ Order processing logic: unit conversion, fuzzy product matching,
+            client lookup, stock/credit validation, PDF text extraction
+tests/      pytest suite (throwaway DB per test, never the real one)
 ```
 
 ## How to run
@@ -67,7 +70,12 @@ When an order is accepted, it is saved with its items, the product stock decreas
 - [x] Stage 0: Repository setup
 - [x] Stage 1: Database (SQLite schema and seed data)
 - [x] Stage 2: Mock ERP (Flask)
-- [ ] Stage 3: Python extraction and business logic
+- [x] Stage 3: Python extraction and business logic
+  - Fuzzy product matching against known aliases, with a confidence score and a
+    human-review status for uncertain matches
+  - Learning new aliases once a human confirms a match
+  - Client lookup by email, stock and credit validation, unit conversion
+  - PDF order text extraction
 - [ ] Stage 4: LLM integration
 - [ ] Stage 5: UiPath REFramework bot
 - [ ] Stage 6: Testing and documentation
